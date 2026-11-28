@@ -1672,3 +1672,56 @@ html[data-os="windows"] {
   --syn-variable: var(--syn-php-variable);
   --syn-function-call: var(--syn-php-function-call);
 }
+/*
+ * JavaScript and TypeScript editors and code blocks in Islands, with WebStorm's colours from IntelliJ's
+ * Islands schemes: exported module-level names (Global variable), JSX components
+ * (Custom tag name); Light also underlines parameters and tells locals and instance methods apart. Color and
+ * plugin themes keep theirs.
+ */
+:root[data-theme="dark"]:not([data-contrast="high"], [data-color-theme], [data-plugin-theme])
+  .cm-editor[data-language="JavaScript"],
+:root[data-theme="dark"]:not([data-contrast="high"], [data-color-theme], [data-plugin-theme])
+  .cm-editor
+  [data-language="JavaScript"],
+:root[data-theme="dark"]:not([data-contrast="high"], [data-color-theme], [data-plugin-theme])
+  .cm-editor[data-language="JSX"],
+:root[data-theme="dark"]:not([data-contrast="high"], [data-color-theme], [data-plugin-theme])
+  .cm-editor
+  [data-language="JSX"],
+:root[data-theme="dark"]:not([data-contrast="high"], [data-color-theme], [data-plugin-theme])
+  .cm-editor[data-language="TypeScript"],
+:root[data-theme="dark"]:not([data-contrast="high"], [data-color-theme], [data-plugin-theme])
+  .cm-editor
+  [data-language="TypeScript"],
+:root[data-theme="dark"]:not([data-contrast="high"], [data-color-theme], [data-plugin-theme])
+  .cm-editor[data-language="TSX"],
+:root[data-theme="dark"]:not([data-contrast="high"], [data-color-theme], [data-plugin-theme])
+  .cm-editor
+  [data-language="TSX"],
+:root[data-theme="dark"]:not([data-contrast="high"], [data-color-theme], [data-plugin-theme])
+  .cm-editor[data-language="Angular TypeScript"],
+:root[data-theme="dark"]:not([data-contrast="high"], [data-color-theme], [data-plugin-theme])
+  .cm-editor
+  [data-language="Angular TypeScript"] {
+  --syn-global: #c77dba;
+  --syn-global-italic: italic;
+  --syn-javascript-instance-method: #56a8f5;
+  --syn-custom-tag: #2fbaa3;
+}
+:root[data-theme="light"]:not([data-color-theme], [data-plugin-theme]) .cm-editor[data-language="JavaScript"],
+:root[data-theme="light"]:not([data-color-theme], [data-plugin-theme]) .cm-editor [data-language="JavaScript"],
+:root[data-theme="light"]:not([data-color-theme], [data-plugin-theme]) .cm-editor[data-language="JSX"],
+:root[data-theme="light"]:not([data-color-theme], [data-plugin-theme]) .cm-editor [data-language="JSX"],
+:root[data-theme="light"]:not([data-color-theme], [data-plugin-theme]) .cm-editor[data-language="TypeScript"],
+:root[data-theme="light"]:not([data-color-theme], [data-plugin-theme]) .cm-editor [data-language="TypeScript"],
+:root[data-theme="light"]:not([data-color-theme], [data-plugin-theme]) .cm-editor[data-language="TSX"],
+:root[data-theme="light"]:not([data-color-theme], [data-plugin-theme]) .cm-editor [data-language="TSX"],
+:root[data-theme="light"]:not([data-color-theme], [data-plugin-theme]) .cm-editor[data-language="Angular TypeScript"],
+:root[data-theme="light"]:not([data-color-theme], [data-plugin-theme]) .cm-editor [data-language="Angular TypeScript"] {
+  --syn-variable: #2a8c7c;
+  --syn-global: #830091;
+  --syn-global-function-italic: italic;
+  --syn-javascript-instance-method: #914c07;
+  --syn-param-effect: underline currentColor;
+  --syn-custom-tag: #008077;
+}
