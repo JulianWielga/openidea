@@ -28,6 +28,7 @@ export interface SemanticToken {
   classes: string[];
   /** Where the token is, for hooks that look at the parse tree around it. */
   from: number;
+  to: number;
   doc: Text;
   tree: Tree | undefined;
 }

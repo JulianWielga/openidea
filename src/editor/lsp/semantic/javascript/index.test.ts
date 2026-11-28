@@ -86,6 +86,25 @@ describe("JavaScript and TypeScript semantic tokens (#4059)", () => {
     expect(at(1, "Math")).toBe("cm-sem-builtin");
     expect(at(1, "parseInt")).toBe("cm-sem-function cm-sem-builtin");
   });
+
+  it("marks only a module's exported variables as globals", () => {
+    const lines = [
+      'import { forwardRef } from "react";',
+      "export const SHOWN = forwardRef(helper, KEPT);",
+      "function helper() {}",
+      "const KEPT = 1;",
+    ];
+    const at = classes("typescript", lines, [
+      [1, "SHOWN", "variable", ["declaration", "readonly"]],
+      [1, "forwardRef", "function", []],
+      [1, "helper", "function", []],
+      [1, "KEPT", "variable", ["readonly"]],
+    ]);
+    expect(at(1, "SHOWN")).toBe("cm-sem-declaration cm-sem-global");
+    // A module's own functions stay global functions.
+    expect(at(1, "helper")).toBe("cm-sem-function cm-sem-global-function");
+    expect(at(1, "KEPT")).toBeUndefined();
+  });
 });
 
 describe("decorator names after an edit", () => {

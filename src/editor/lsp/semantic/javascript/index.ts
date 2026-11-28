@@ -2,10 +2,12 @@
  * JavaScript and TypeScript (tsserver), coloured as WebStorm does: a decorator's
  * whole name (`@Component`, `@Outer.Inner`) is a decorator, not the class or
  * function the server reports; a variable or function without tsserver's `local`
- * modifier is a module-level global; methods are instance or static methods.
+ * modifier is a module-level global, unless the module keeps the variable to itself
+ * (`./modules`); methods are instance or static methods.
  */
 import { Tree, TreeBuffer, type NodeSet, type SyntaxNode } from "@lezer/common";
 import { registerLanguageSemantics, type LanguageSemantics, type SemanticRange } from "../languages";
+import { moduleScope } from "./modules";
 
 const decoratorTypes = new WeakMap<NodeSet, number>();
 
@@ -80,7 +82,7 @@ const TYPE_KIND_CLASS: Record<string, string> = {
 
 const javascriptSemantics: LanguageSemantics = {
   syntaxRanges: (tree) => decoratorRanges(tree),
-  tokenClasses({ type, modifiers, classes, marksLocals }) {
+  tokenClasses({ type, modifiers, classes, marksLocals, from, to, doc, tree }) {
     // WebStorm's Instance / Static member function: a method's declaration and its calls (a
     // library's own keep the Predefined style).
     if ((type === "method" || type === "member") && !modifiers.includes("defaultLibrary"))
@@ -89,7 +91,9 @@ const javascriptSemantics: LanguageSemantics = {
     if (!modifiers.includes("defaultLibrary") && Object.hasOwn(TYPE_KIND_CLASS, type))
       classes.push(TYPE_KIND_CLASS[type]!);
     if (!marksLocals || modifiers.includes("local") || modifiers.includes("defaultLibrary")) return;
-    if (type === "variable" && !classes.includes("cm-sem-constant")) classes.push("cm-sem-global");
+    // A module's unexported variables are locals; its functions stay global functions.
+    const unexported = tree && moduleScope(tree, doc).unexported.has(doc.sliceString(from, to));
+    if (type === "variable" && !classes.includes("cm-sem-constant") && !unexported) classes.push("cm-sem-global");
     else if (type === "function") classes.push("cm-sem-global-function");
   },
 };
