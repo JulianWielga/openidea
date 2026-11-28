@@ -3,7 +3,7 @@ import { Text } from "@codemirror/state";
 import { javascriptLanguage, typescriptLanguage } from "@codemirror/lang-javascript";
 import { TreeFragment, type Tree } from "@lezer/common";
 import { semanticRanges } from "../index";
-import { decoratorRanges } from "./index";
+import { decoratorRanges, primitiveTypeRanges } from "./index";
 
 // tsserver's legend (vtsls and typescript-language-server send the same one).
 const tokenTypes = ["class", "variable", "function", "member", "property"];
@@ -111,9 +111,18 @@ describe("JavaScript and TypeScript semantic tokens (#4059)", () => {
     expect(at(1, "KEPT")).toBeUndefined();
     expect(at(0, "forwardRef")).toBe("cm-sem-function cm-sem-global-function");
   });
+
+  it("colours primitive types as keywords, other type names not", () => {
+    const at = classes("typescript", ["let a: string | Map<number, Label> = f(string);"], []);
+    expect(at(0, "string")).toBe("cm-sem-keyword");
+    expect(at(0, "number")).toBe("cm-sem-keyword");
+    expect(at(0, "Map")).toBeUndefined();
+    expect(at(0, "Label")).toBeUndefined();
+    expect(at(0, "string)")).toBeUndefined();
+  });
 });
 
-describe("decorator names after an edit", () => {
+describe("decorator names and primitive types after an edit", () => {
   const parser = typescriptLanguage.parser;
   const decorated = "@Component({ selector: 'a' })\nexport class Home {\n  @Input() title = ''\n}\n\n";
   const plain = (count: number) =>
@@ -150,27 +159,34 @@ describe("decorator names after an edit", () => {
     const doc = decorated + plain(count) + decorated;
     const tree = parser.parse(doc);
     decoratorRanges(tree);
+    primitiveTypeRanges(tree, Text.of(doc.split("\n")));
     const at = doc.indexOf("return", doc.length >> 1);
     const fragments = TreeFragment.applyChanges(TreeFragment.addTree(tree), [
       { fromA: at, toA: at, fromB: at, toB: at + 1 },
     ]);
-    const edited = parser.parse(doc.slice(0, at) + "a" + doc.slice(at), fragments);
+    const text = doc.slice(0, at) + "a" + doc.slice(at);
+    const edited = parser.parse(text, fragments);
     const probe = { visited: 0 };
     const ranges = decoratorRanges(edited, probe);
-    return { edited, ranges, visited: probe.visited };
+    const primitiveProbe = { visited: 0 };
+    const primitives = primitiveTypeRanges(edited, Text.of(text.split("\n")), primitiveProbe);
+    return { edited, ranges, visited: probe.visited, primitives, primitivesVisited: primitiveProbe.visited };
   }
 
-  it("finds the decorators of the whole file", () => {
-    const { edited, ranges } = scanAfterTyping(50);
+  it("finds the decorators and the primitive types of the whole file", () => {
+    const { edited, ranges, primitives } = scanAfterTyping(50);
     expect(ranges.map((r) => [r.from, r.to])).toEqual(everyDecorator(edited));
     expect(ranges).toHaveLength(4);
+    // Each service's `id: number`.
+    expect(primitives).toHaveLength(50);
   });
 
   it("looks at as many tree nodes in a long file as in a short one", () => {
     // The nodes an edit leaves alone were already known to hold no decorator.
-    const short = scanAfterTyping(100).visited;
-    const long = scanAfterTyping(1600).visited;
-    expect(long).toBeLessThan(short * 2);
+    const short = scanAfterTyping(100);
+    const long = scanAfterTyping(1600);
+    expect(long.visited).toBeLessThan(short.visited * 2);
+    expect(long.primitivesVisited).toBeLessThan(short.primitivesVisited * 2);
   });
 });
 

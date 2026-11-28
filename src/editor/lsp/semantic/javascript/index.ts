@@ -4,54 +4,78 @@
  * function the server reports; a variable or function without tsserver's `local`
  * modifier is a module-level global, unless the module keeps the variable to itself
  * (`./modules`); methods are instance or static methods; the standard library's names
- * are styled like any others.
+ * are styled like any others; primitive types are keywords.
  */
 import { Tree, TreeBuffer, type NodeSet, type SyntaxNode } from "@lezer/common";
+import type { Text } from "@codemirror/state";
 import { registerLanguageSemantics, type LanguageSemantics, type SemanticRange } from "../languages";
 import { importRanges, moduleScope } from "./modules";
 
-const decoratorTypes = new WeakMap<NodeSet, number>();
+const typeIds = new WeakMap<NodeSet, Map<string, number>>();
 
-function decoratorType(set: NodeSet): number {
-  let id = decoratorTypes.get(set);
-  if (id === undefined) decoratorTypes.set(set, (id = set.types.find((t) => t.name === "Decorator")?.id ?? -1));
+function typeId(set: NodeSet, name: string): number {
+  let ids = typeIds.get(set);
+  if (!ids) typeIds.set(set, (ids = new Map()));
+  let id = ids.get(name);
+  if (id === undefined) ids.set(name, (id = set.types.find((t) => t.name === name)?.id ?? -1));
   return id;
 }
 
-/**
- * Subtrees without a decorator. An incremental parse keeps most of the old tree's nodes as they are,
- * so after an edit only the nodes on the changed path are scanned again, not the whole file.
- */
-const decoratorFree = new WeakSet<Tree | TreeBuffer>();
+/** `[from, to, from, to, …]` of the nodes a scan keeps in a subtree, relative to its start. */
+type Spans = readonly number[];
 
-/** Appends the start of every `Decorator` node in `node` (which starts at `offset`) to `out`. */
-function findDecorators(node: Tree | TreeBuffer, offset: number, out: number[], probe?: { visited: number }): void {
-  if (decoratorFree.has(node)) return;
+const NO_SPANS: Spans = [];
+
+/**
+ * The `name` nodes in `node` (which starts at `offset`) that `keep` accepts. Each subtree's result is
+ * kept in `cache`: an incremental parse keeps most of the old tree's nodes as they are, so after an
+ * edit only the nodes on the changed path are scanned again, not the whole file.
+ */
+function scanNodes(
+  node: Tree | TreeBuffer,
+  offset: number,
+  name: string,
+  cache: WeakMap<Tree | TreeBuffer, Spans>,
+  keep: (from: number, to: number) => boolean,
+  probe?: { visited: number },
+): Spans {
+  const cached = cache.get(node);
+  if (cached) return cached;
   if (probe) probe.visited++;
-  const before = out.length;
+  const spans: number[] = [];
   if (node instanceof Tree) {
-    if (node.type.name === "Decorator") out.push(offset);
-    for (let i = 0; i < node.children.length; i++)
-      findDecorators(node.children[i]!, offset + node.positions[i]!, out, probe);
+    if (node.type.name === name && keep(offset, offset + node.length)) spans.push(0, node.length);
+    for (let i = 0; i < node.children.length; i++) {
+      const at = node.positions[i]!;
+      for (const position of scanNodes(node.children[i]!, offset + at, name, cache, keep, probe))
+        spans.push(at + position);
+    }
   } else {
-    // [type, from, to, end of children] per node; `from` is relative to the buffer.
-    const type = decoratorType(node.set);
+    // [type, from, to, end of children] per node; `from` and `to` are relative to the buffer.
+    const type = typeId(node.set, name);
     if (type >= 0)
-      for (let i = 0; i < node.buffer.length; i += 4)
-        if (node.buffer[i] === type) out.push(offset + node.buffer[i + 1]!);
+      for (let i = 0; i < node.buffer.length; i += 4) {
+        const from = node.buffer[i + 1]!,
+          to = node.buffer[i + 2]!;
+        if (node.buffer[i] === type && keep(offset + from, offset + to)) spans.push(from, to);
+      }
   }
-  if (out.length === before) decoratorFree.add(node);
+  const result = spans.length ? spans : NO_SPANS;
+  cache.set(node, result);
+  return result;
 }
+
+const decoratorSpans = new WeakMap<Tree | TreeBuffer, Spans>();
 
 /**
  * The names of decorators, left of their arguments: `@A`, `@a.B`, `@A()`, `@a.B<T>()`.
  * `probe` counts the tree nodes looked at (tests).
  */
 export function decoratorRanges(tree: Tree, probe?: { visited: number }): SemanticRange[] {
-  const starts: number[] = [];
-  findDecorators(tree, 0, starts, probe);
+  const spans = scanNodes(tree, 0, "Decorator", decoratorSpans, () => true, probe);
   const out: SemanticRange[] = [];
-  for (const from of starts) {
+  for (let i = 0; i < spans.length; i += 2) {
+    const from = spans[i]!;
     // The innermost node starting there is the `@` token.
     let decorator: SyntaxNode | null = tree.resolve(from, 1);
     while (decorator && decorator.name !== "Decorator") decorator = decorator.parent;
@@ -81,8 +105,34 @@ const TYPE_KIND_CLASS: Record<string, string> = {
   typeParameter: "cm-sem-js-type-parameter",
 };
 
+/** TypeScript's primitive types, which WebStorm colours as keywords; the grammar parses them as type names. */
+const PRIMITIVE_TYPES = new Set([
+  "any",
+  "unknown",
+  "never",
+  "string",
+  "number",
+  "boolean",
+  "bigint",
+  "symbol",
+  "object",
+  "undefined",
+]);
+
+const primitiveTypeSpans = new WeakMap<Tree | TreeBuffer, Spans>();
+
+/** The primitive type names in `tree`; `probe` counts the tree nodes looked at (tests). */
+export function primitiveTypeRanges(tree: Tree, doc: Text, probe?: { visited: number }): SemanticRange[] {
+  const keep = (from: number, to: number) => PRIMITIVE_TYPES.has(doc.sliceString(from, to));
+  const spans = scanNodes(tree, 0, "TypeName", primitiveTypeSpans, keep, probe);
+  const out: SemanticRange[] = [];
+  for (let i = 0; i < spans.length; i += 2)
+    out.push({ from: spans[i]!, to: spans[i + 1]!, className: "cm-sem-keyword", source: "syntax" });
+  return out;
+}
+
 const javascriptSemantics: LanguageSemantics = {
-  syntaxRanges: (tree) => decoratorRanges(tree),
+  syntaxRanges: (tree, doc) => [...decoratorRanges(tree), ...primitiveTypeRanges(tree, doc)],
   derivedRanges: importRanges,
   tokenClasses({ type, modifiers, classes, marksLocals, from, to, doc, tree }) {
     // WebStorm styles the standard library's names (`Math`, `floor`, `Map`) like any others.
