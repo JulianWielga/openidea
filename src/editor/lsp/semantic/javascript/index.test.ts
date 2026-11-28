@@ -64,12 +64,13 @@ describe("JavaScript and TypeScript semantic tokens (#4059)", () => {
 
   it("marks module-level variables and functions as globals, locals and library symbols not", () => {
     const lines = [
-      "const total = inject(Store) + QUESTION_TYPES.length;",
+      "const total = inject(Store) + styled() + QUESTION_TYPES.length;",
       "function run() { const n = helper(); return Math.max(n, parseInt('1')); }",
     ];
     const at = classes("typescript", lines, [
       [0, "total", "variable", ["declaration", "readonly"]],
       [0, "inject", "function", []],
+      [0, "styled", "function", ["readonly"]],
       [0, "QUESTION_TYPES", "variable", ["readonly"]],
       [1, "run", "function", ["declaration"]],
       [1, "n", "variable", ["declaration", "readonly", "local"]],
@@ -79,6 +80,8 @@ describe("JavaScript and TypeScript semantic tokens (#4059)", () => {
     ]);
     expect(at(0, "total")).toBe("cm-sem-declaration cm-sem-global");
     expect(at(0, "inject")).toBe("cm-sem-function cm-sem-global-function");
+    // A constant holding a function is a variable.
+    expect(at(0, "styled")).toBe("cm-sem-global");
     expect(at(0, "QUESTION_TYPES")).toBe("cm-sem-global");
     expect(at(1, "run")).toBe("cm-sem-function cm-sem-declaration cm-sem-global-function");
     expect(at(1, "n")).toBe("cm-sem-declaration");
@@ -90,19 +93,21 @@ describe("JavaScript and TypeScript semantic tokens (#4059)", () => {
   it("marks only a module's exported variables as globals, and its imports as their uses", () => {
     const lines = [
       'import { forwardRef } from "react";',
-      "export const SHOWN = forwardRef(helper, KEPT);",
+      "export const SHOWN = forwardRef(helper, ring, KEPT);",
       "function helper() {}",
-      "const KEPT = 1;",
+      "const ring = () => 1, KEPT = 1;",
     ];
     const at = classes("typescript", lines, [
       [1, "SHOWN", "variable", ["declaration", "readonly"]],
       [1, "forwardRef", "function", []],
       [1, "helper", "function", []],
+      [1, "ring", "function", ["readonly"]],
       [1, "KEPT", "variable", ["readonly"]],
     ]);
     expect(at(1, "SHOWN")).toBe("cm-sem-declaration cm-sem-global");
-    // A module's own functions stay global functions.
+    // A module's own functions stay global functions, a constant holding a function expression too.
     expect(at(1, "helper")).toBe("cm-sem-function cm-sem-global-function");
+    expect(at(1, "ring")).toBe("cm-sem-function cm-sem-global-function");
     expect(at(1, "KEPT")).toBeUndefined();
     expect(at(0, "forwardRef")).toBe("cm-sem-function cm-sem-global-function");
   });

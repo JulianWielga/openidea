@@ -91,11 +91,22 @@ const javascriptSemantics: LanguageSemantics = {
     // TypeScript's interfaces, type aliases (tsserver's `type`) and type parameters.
     if (!modifiers.includes("defaultLibrary") && Object.hasOwn(TYPE_KIND_CLASS, type))
       classes.push(TYPE_KIND_CLASS[type]!);
+    const name = doc.sliceString(from, to);
+    const scope = tree && moduleScope(tree, doc);
+    // A constant holding a function (tsserver's `readonly` function) is a variable, unless the file
+    // declares it as a function expression (`const f = () => …`).
+    const variable =
+      type === "variable" ||
+      (type === "function" &&
+        modifiers.includes("readonly") &&
+        !modifiers.includes("defaultLibrary") &&
+        !scope?.functions.has(name));
+    const fn = classes.indexOf("cm-sem-function");
+    if (variable && fn >= 0) classes.splice(fn, 1);
     if (!marksLocals || modifiers.includes("local") || modifiers.includes("defaultLibrary")) return;
     // A module's unexported variables are locals; its functions stay global functions.
-    const unexported = tree && moduleScope(tree, doc).unexported.has(doc.sliceString(from, to));
-    if (type === "variable" && !classes.includes("cm-sem-constant") && !unexported) classes.push("cm-sem-global");
-    else if (type === "function") classes.push("cm-sem-global-function");
+    if (variable && !classes.includes("cm-sem-constant") && !scope?.unexported.has(name)) classes.push("cm-sem-global");
+    else if (type === "function" && !variable) classes.push("cm-sem-global-function");
   },
 };
 

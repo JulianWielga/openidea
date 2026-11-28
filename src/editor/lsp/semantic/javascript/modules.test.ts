@@ -22,18 +22,20 @@ function imports(lines: string[], server: Array<[number, string, string]>) {
 }
 
 describe("JavaScript and TypeScript module scope", () => {
-  it("keeps the top-level names a module does not export", () => {
-    const { unexported } = scope([
+  it("keeps the top-level names a module does not export, and the constants holding functions", () => {
+    const { unexported, functions } = scope([
       'import { x } from "./x";',
-      "const kept = 1, { a, b: [c] } = o, f = (param) => param;",
+      "const kept = 1, { a, b: [c] } = o, f = (param) => param, g: G = function () {}, h = make();",
       "function helper() {}",
-      "export const SHOWN = 1;",
-      "export function run() {}",
+      "export const SHOWN = 1, run = async () => 1;",
+      "export function start() {}",
       "const listed = 1, renamed = 2, fallback = 3;",
       "export { listed, renamed as alias };",
       "export default fallback;",
     ]);
-    expect([...unexported].sort()).toEqual(["a", "c", "f", "helper", "kept"]);
+    expect([...unexported].sort()).toEqual(["a", "c", "f", "g", "h", "helper", "kept"]);
+    // Constants holding a function expression.
+    expect([...functions].sort()).toEqual(["f", "g", "run"]);
   });
 
   it("has no unexported names in a script, nor counts another module's re-exported ones", () => {
