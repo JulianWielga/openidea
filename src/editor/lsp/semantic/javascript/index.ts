@@ -3,7 +3,8 @@
  * whole name (`@Component`, `@Outer.Inner`) is a decorator, not the class or
  * function the server reports; a variable or function without tsserver's `local`
  * modifier is a module-level global, unless the module keeps the variable to itself
- * (`./modules`); methods are instance or static methods.
+ * (`./modules`); methods are instance or static methods; the standard library's names
+ * are styled like any others.
  */
 import { Tree, TreeBuffer, type NodeSet, type SyntaxNode } from "@lezer/common";
 import { registerLanguageSemantics, type LanguageSemantics, type SemanticRange } from "../languages";
@@ -84,26 +85,23 @@ const javascriptSemantics: LanguageSemantics = {
   syntaxRanges: (tree) => decoratorRanges(tree),
   derivedRanges: importRanges,
   tokenClasses({ type, modifiers, classes, marksLocals, from, to, doc, tree }) {
-    // WebStorm's Instance / Static member function: a method's declaration and its calls (a
-    // library's own keep the Predefined style).
-    if ((type === "method" || type === "member") && !modifiers.includes("defaultLibrary"))
+    // WebStorm styles the standard library's names (`Math`, `floor`, `Map`) like any others.
+    const builtin = classes.indexOf("cm-sem-builtin");
+    if (builtin >= 0) classes.splice(builtin, 1);
+    // WebStorm's Instance / Static member function: a method's declaration and its calls.
+    if (type === "method" || type === "member")
       classes.push(modifiers.includes("static") ? "cm-sem-js-static-method" : "cm-sem-js-instance-method");
     // TypeScript's interfaces, type aliases (tsserver's `type`) and type parameters.
-    if (!modifiers.includes("defaultLibrary") && Object.hasOwn(TYPE_KIND_CLASS, type))
-      classes.push(TYPE_KIND_CLASS[type]!);
+    if (Object.hasOwn(TYPE_KIND_CLASS, type)) classes.push(TYPE_KIND_CLASS[type]!);
     const name = doc.sliceString(from, to);
     const scope = tree && moduleScope(tree, doc);
     // A constant holding a function (tsserver's `readonly` function) is a variable, unless the file
     // declares it as a function expression (`const f = () => …`).
     const variable =
-      type === "variable" ||
-      (type === "function" &&
-        modifiers.includes("readonly") &&
-        !modifiers.includes("defaultLibrary") &&
-        !scope?.functions.has(name));
+      type === "variable" || (type === "function" && modifiers.includes("readonly") && !scope?.functions.has(name));
     const fn = classes.indexOf("cm-sem-function");
     if (variable && fn >= 0) classes.splice(fn, 1);
-    if (!marksLocals || modifiers.includes("local") || modifiers.includes("defaultLibrary")) return;
+    if (!marksLocals || modifiers.includes("local")) return;
     // A module's unexported variables are locals; its functions stay global functions.
     if (variable && !classes.includes("cm-sem-constant") && !scope?.unexported.has(name)) classes.push("cm-sem-global");
     else if (type === "function" && !variable) classes.push("cm-sem-global-function");

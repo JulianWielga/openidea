@@ -62,7 +62,7 @@ describe("JavaScript and TypeScript semantic tokens (#4059)", () => {
     expect(at(0, "Injectable")).toBe("cm-sem-annotation");
   });
 
-  it("marks module-level variables and functions as globals, locals and library symbols not", () => {
+  it("marks module-level variables and functions as globals, the library's too, locals not", () => {
     const lines = [
       "const total = inject(Store) + styled() + QUESTION_TYPES.length;",
       "function run() { const n = helper(); return Math.max(n, parseInt('1')); }",
@@ -86,8 +86,8 @@ describe("JavaScript and TypeScript semantic tokens (#4059)", () => {
     expect(at(1, "run")).toBe("cm-sem-function cm-sem-declaration cm-sem-global-function");
     expect(at(1, "n")).toBe("cm-sem-declaration");
     expect(at(1, "helper")).toBe("cm-sem-function");
-    expect(at(1, "Math")).toBe("cm-sem-builtin");
-    expect(at(1, "parseInt")).toBe("cm-sem-function cm-sem-builtin");
+    expect(at(1, "Math")).toBe("cm-sem-global");
+    expect(at(1, "parseInt")).toBe("cm-sem-function cm-sem-global-function");
   });
 
   it("marks only a module's exported variables as globals, and its imports as their uses", () => {
@@ -175,7 +175,7 @@ describe("decorator names after an edit", () => {
 });
 
 describe("JavaScript and TypeScript methods", () => {
-  it("marks instance and static methods, declarations and calls, but not library methods", () => {
+  it("marks instance and static methods, declarations and calls, the library's too", () => {
     const doc = Text.of(["run of get log"]);
     const tokens = {
       tokenTypes: ["method", "member", "function"],
@@ -186,14 +186,14 @@ describe("JavaScript and TypeScript methods", () => {
     expect(semanticRanges(doc, tokens, false, "typescript").map((r) => r.className)).toEqual([
       "cm-sem-function cm-sem-declaration cm-sem-js-instance-method",
       "cm-sem-function cm-sem-static cm-sem-js-static-method",
-      "cm-sem-function cm-sem-builtin",
+      "cm-sem-function cm-sem-js-instance-method",
       "cm-sem-function",
     ]);
   });
 });
 
 describe("TypeScript kinds of type (#5619)", () => {
-  it("marks interfaces, type aliases and type parameters, but not library types", () => {
+  it("marks interfaces, type aliases and type parameters, the library's too", () => {
     const doc = Text.of(["Named Pair T Promise Quiz"]);
     const tokens = {
       tokenTypes: ["interface", "type", "typeParameter", "class"],
@@ -207,7 +207,7 @@ describe("TypeScript kinds of type (#5619)", () => {
       Named: "cm-sem-type cm-sem-declaration cm-sem-js-interface",
       Pair: "cm-sem-type cm-sem-js-type-alias",
       T: "cm-sem-typeParameter cm-sem-declaration cm-sem-js-type-parameter",
-      Promise: "cm-sem-type cm-sem-builtin",
+      Promise: "cm-sem-type cm-sem-js-interface",
       Quiz: "cm-sem-type",
     });
   });

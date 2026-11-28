@@ -40,7 +40,8 @@ describe("semanticRanges", () => {
     expect(semanticRanges(doc, input, false, "python")[0]?.className).toBe(
       "cm-sem-function cm-sem-builtin cm-sem-python-builtin",
     );
-    expect(semanticRanges(doc, input, false, "typescript")[0]?.className).toBe("cm-sem-function cm-sem-builtin");
+    // WebStorm styles TypeScript's library like any other code.
+    expect(semanticRanges(doc, input, false, "typescript")[0]?.className).toBe("cm-sem-function");
   });
 
   it("ignores type and modifier names that only exist on Object.prototype", () => {
@@ -73,8 +74,7 @@ describe("semanticRanges", () => {
     expect(semanticRanges(doc, input, false, "typescript")).toEqual([
       { from: 0, to: 3, className: "cm-sem-function cm-sem-declaration cm-sem-js-instance-method" },
       { from: 4, to: 7, className: "cm-sem-function cm-sem-declaration cm-sem-js-instance-method" },
-      // A library's method keeps the Predefined style.
-      { from: 8, to: 11, className: "cm-sem-function cm-sem-builtin" },
+      { from: 8, to: 11, className: "cm-sem-function cm-sem-js-instance-method" },
     ]);
   });
 
