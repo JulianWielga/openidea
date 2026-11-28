@@ -48,6 +48,7 @@ const ATTRIBUTE_NAMES: Record<string, string> = {
   DEFAULT_BRACES: "operator",
   DEFAULT_BRACKETS: "operator",
   DEFAULT_MARKUP_TAG: "markupTag",
+  XML_CUSTOM_TAG_NAME: "markupCustomTag",
   DEFAULT_MARKUP_ATTRIBUTE: "markupAttribute",
   BAD_CHARACTER: "invalid",
   TODO_DEFAULT_ATTRIBUTES: "todo",

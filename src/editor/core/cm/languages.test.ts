@@ -5,7 +5,7 @@ import { LanguageDescription, type Language } from "@codemirror/language";
 import { describe, expect, it } from "vitest";
 import { getIndentation } from "@codemirror/language";
 import { highlightTree, tagHighlighter, tags as t } from "@lezer/highlight";
-import { logWarning } from "./highlight";
+import { customTag, logWarning } from "./highlight";
 import { fencedCodeMode, findLanguageDescription, loadSupport } from "./languages";
 
 describe("language modes", () => {
@@ -341,13 +341,15 @@ describe("language modes", () => {
     highlightTree(
       tree,
       tagHighlighter([
+        { tag: customTag, class: "custom-tag" },
         { tag: t.tagName, class: "tag" },
         { tag: t.attributeName, class: "attribute" },
       ]),
       (from, to, style) => found.push([source.slice(from, to), style]),
     );
+    // A component is a custom tag, an intrinsic element a tag.
     expect(found).toEqual([
-      ["Indicator", "tag"],
+      ["Indicator", "custom-tag"],
       ["active", "attribute"],
       ["onToggle", "attribute"],
       ["section", "tag"],

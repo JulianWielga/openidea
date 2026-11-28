@@ -381,6 +381,8 @@ const BASE_ATTRIBUTES: readonly AttributeDef[] = [
   syn("metadata", "Metadata", [LD], "decorator"),
   syn("operator", "Braces and Operators", [LD], "punct"),
   syn("markupTag", "Markup › Tag", [LD], "tag"),
+  // A JSX component, apart from an intrinsic element: unset, it keeps the tag colour.
+  syn("markupCustomTag", "Markup › Custom tag", [LD], "custom-tag", { inherit: "tag" }),
   syn("markupAttribute", "Markup › Attribute", [LD], "attribute"),
   ...[1, 2, 3, 4, 5].map((n) => syn(`semantic${n}`, `Semantic highlighting › Color ${n}`, [LD], `rainbow-${n}`)),
   ...[1, 2, 3, 4, 5].map((n) => syn(`bracket${n}`, `Rainbow brackets › Level ${n}`, [LD], `bracket-${n}`)),

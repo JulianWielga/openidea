@@ -10,6 +10,8 @@ import { inlineTokenBackground } from "./inlineBg";
 /** Log warnings: the UI warning colour, since no syntax token reads as one in every scheme. */
 export const logWarning = Tag.define("logWarning");
 export const parameter = Tag.define(t.variableName);
+/** A JSX component (`<Button>`), apart from an intrinsic element (`<div>`): its own colour in JetBrains schemes. */
+export const customTag = Tag.define(t.tagName);
 /** A shell command name: its own colour in JetBrains schemes, else a function call. */
 export const shellCommand = Tag.define("shellCommand");
 /** Inside doc comments, as IntelliJ colours them: `@param` / `{@link`, a `@param` name, HTML markup. */
@@ -84,6 +86,7 @@ export const openideaHighlightStyle = HighlightStyle.define([
   token(parameter, "param"),
   token(t.attributeName, "attribute"),
   token(t.special(t.brace), "decorator"),
+  token(customTag, "custom-tag", { color: "tag" }),
   token([t.tagName, t.angleBracket], "tag"),
   token([t.punctuation, t.bracket, t.separator, t.operator, t.derefOperator], "punct"),
   token(t.bracket, "bracket", { color: "punct" }),
