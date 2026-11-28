@@ -177,6 +177,8 @@ export function semanticRanges(
     if (local) classes.push(`cm-sem-rainbow-${rainbowIndex(doc.sliceString(from, to))}`);
     out.push({ from, to, className: classes.join(" ") });
   }
+  if (semantics?.derivedRanges && tree)
+    out.push(...semantics.derivedRanges(tree, doc, out).filter((r) => !covered(r.from, r.to)));
   if (semantics?.fallbackRanges && tree) {
     const serverCovered = rangeCoverage(serverRanges);
     out.push(

@@ -54,6 +54,8 @@ export interface LanguageSemantics {
   ): SemanticRange[];
   /** Extra classes for a server token, on top of the generic ones. */
   tokenClasses?(token: SemanticToken): void;
+  /** Ranges the server leaves out, styled after the server's ranges (`server`) of the same symbol elsewhere. */
+  derivedRanges?(tree: Tree, doc: Text, server: readonly SemanticRange[]): SemanticRange[];
   /** Whether a server token counts as a local for rainbow colouring; default: the generic rule. */
   isLocal?(token: Pick<SemanticToken, "type" | "modifiers" | "kind">): boolean;
   /** Documentation of the language construct called at `pos`, if there is one. */

@@ -87,7 +87,7 @@ describe("JavaScript and TypeScript semantic tokens (#4059)", () => {
     expect(at(1, "parseInt")).toBe("cm-sem-function cm-sem-builtin");
   });
 
-  it("marks only a module's exported variables as globals", () => {
+  it("marks only a module's exported variables as globals, and its imports as their uses", () => {
     const lines = [
       'import { forwardRef } from "react";',
       "export const SHOWN = forwardRef(helper, KEPT);",
@@ -104,6 +104,7 @@ describe("JavaScript and TypeScript semantic tokens (#4059)", () => {
     // A module's own functions stay global functions.
     expect(at(1, "helper")).toBe("cm-sem-function cm-sem-global-function");
     expect(at(1, "KEPT")).toBeUndefined();
+    expect(at(0, "forwardRef")).toBe("cm-sem-function cm-sem-global-function");
   });
 });
 

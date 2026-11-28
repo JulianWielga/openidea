@@ -7,7 +7,7 @@
  */
 import { Tree, TreeBuffer, type NodeSet, type SyntaxNode } from "@lezer/common";
 import { registerLanguageSemantics, type LanguageSemantics, type SemanticRange } from "../languages";
-import { moduleScope } from "./modules";
+import { importRanges, moduleScope } from "./modules";
 
 const decoratorTypes = new WeakMap<NodeSet, number>();
 
@@ -82,6 +82,7 @@ const TYPE_KIND_CLASS: Record<string, string> = {
 
 const javascriptSemantics: LanguageSemantics = {
   syntaxRanges: (tree) => decoratorRanges(tree),
+  derivedRanges: importRanges,
   tokenClasses({ type, modifiers, classes, marksLocals, from, to, doc, tree }) {
     // WebStorm's Instance / Static member function: a method's declaration and its calls (a
     // library's own keep the Predefined style).
